@@ -2,15 +2,15 @@
 /**
  * Plugin Name:          Order Alerts for WooCommerce
  * Plugin URI:           https://github.com/MMHFS-Hub/woocommerce-order-alerts
- * Description:          Tells you about every paid order and low stock in Slack, Telegram or your own app.
- * Version:              1.0.0
+ * Description:          Rings when it matters: your own rules decide which orders reach your team in Slack, Telegram or your own app.
+ * Version:              2.0.0
  * Requires at least:    6.8
  * Requires PHP:         8.1
  * Requires Plugins:     woocommerce
  * WC requires at least: 10.0
  * WC tested up to:      11.4
  * Author:               Muhammad Hammad
- * Author URI:           https://codeskitchen.com
+ * Author URI:           https://github.com/MMHFS-Hub
  * License:              GPL-2.0-or-later
  * License URI:          https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:          order-alerts
@@ -23,6 +23,9 @@ namespace OrderAlerts;
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 
 defined( 'ABSPATH' ) || exit;
+
+const VERSION = '2.0.0';
+const FILE    = __FILE__;
 
 // OrderAlerts\Channels\Slack is in src/Channels/Slack.php.
 spl_autoload_register(
@@ -54,29 +57,11 @@ add_action(
 add_action(
 	'woocommerce_loaded',
 	static function (): void {
-		( new Alerts( new Queue() ) )->register();
-	}
-);
+		$queue = new Queue( new Letters() );
 
-add_filter(
-	'woocommerce_integrations',
-	static function ( array $integrations ): array {
-		$integrations[] = Settings::class;
-
-		return $integrations;
-	}
-);
-
-// A link to the settings in the list of plugins.
-add_filter(
-	'plugin_action_links_' . plugin_basename( __FILE__ ),
-	static function ( array $links ): array {
-		$link = sprintf(
-			'<a href="%s">%s</a>',
-			esc_url( Settings::url() ),
-			esc_html__( 'Settings', 'order-alerts' )
-		);
-
-		return array( 'settings' => $link ) + $links;
+		( new Alerts( $queue ) )->register();
+		( new Api( $queue ) )->register();
+		( new Page() )->register();
+		$queue->register();
 	}
 );

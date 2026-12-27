@@ -1,6 +1,6 @@
 <?php
 /**
- * Decides what is worth an alert.
+ * Listens to the shop.
  *
  * @package OrderAlerts
  */
@@ -10,12 +10,15 @@ namespace OrderAlerts;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Listens to WooCommerce and puts alerts in the queue.
+ * Asks every rule about every order, and puts the alerts in the queue.
  */
 final class Alerts {
 
-	/** Saved with an order, so it never gets a second alert. */
-	private const SENT = '_order_alert_sent';
+	/** Saved with an order: the events that had their alerts already. */
+	private const DONE = '_order_alerts_done';
+
+	/** The mark of version 1, for orders that had their alert before the update. */
+	private const DONE_BEFORE = '_order_alert_sent';
 
 	/**
 	 * Creates the object.
@@ -28,8 +31,6 @@ final class Alerts {
 	 * Starts to listen.
 	 */
 	public function register(): void {
-		$this->queue->register();
-
 		// Covers every way to pay. A bank transfer, for example, is paid when
 		// the shop owner changes the status by hand.
 		add_action( 'woocommerce_order_status_changed', array( $this, 'on_status' ), 10, 4 );
@@ -38,7 +39,7 @@ final class Alerts {
 	}
 
 	/**
-	 * Alerts once, when an order is paid.
+	 * Knows what a new status means.
 	 *
 	 * @param int       $id    Number of the order.
 	 * @param string    $from  The status before.
@@ -46,21 +47,43 @@ final class Alerts {
 	 * @param \WC_Order $order The order.
 	 */
 	public function on_status( int $id, string $from, string $to, \WC_Order $order ): void {
-		$settings = Settings::load();
+		$event = match ( true ) {
+			in_array( $to, wc_get_is_paid_statuses(), true ) => 'paid',
+			'failed' === $to => 'failed',
+			'refunded' === $to, 'cancelled' === $to => 'lost',
+			default => null,
+		};
 
-		if (
-			! $settings->wants( 'orders' ) ||
-			! in_array( $to, wc_get_is_paid_statuses(), true ) ||
-			$order->get_meta( self::SENT ) ||
-			(float) $order->get_total() < $settings->lowest_total()
-		) {
+		if ( ! $event ) {
 			return;
 		}
 
-		$order->update_meta_data( self::SENT, gmdate( 'c' ) );
+		$done = array_filter( (array) $order->get_meta( self::DONE ) );
+
+		if ( $order->get_meta( self::DONE_BEFORE ) ) {
+			$done[] = 'paid';
+		}
+
+		// An order can change its status ten times. Each event counts once.
+		if ( in_array( $event, $done, true ) ) {
+			return;
+		}
+
+		$rules = array_filter(
+			Rules::load(),
+			static fn( Rule $rule ) => $rule->is_on && $event === $rule->event && $rule->fits( $order )
+		);
+
+		if ( ! $rules ) {
+			return;
+		}
+
+		$order->update_meta_data( self::DONE, array( ...$done, $event ) );
 		$order->save_meta_data();
 
-		$this->queue->add( 'order', $id );
+		foreach ( $rules as $rule ) {
+			$this->queue->add( $rule, $id );
+		}
 	}
 
 	/**
@@ -69,8 +92,10 @@ final class Alerts {
 	 * @param \WC_Product $product The product.
 	 */
 	public function on_stock( \WC_Product $product ): void {
-		if ( Settings::load()->wants( 'stock' ) ) {
-			$this->queue->add( 'stock', $product->get_id() );
+		foreach ( Rules::load() as $rule ) {
+			if ( $rule->is_on && 'stock' === $rule->event ) {
+				$this->queue->add( $rule, $product->get_id() );
+			}
 		}
 	}
 }

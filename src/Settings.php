@@ -1,6 +1,6 @@
 <?php
 /**
- * The settings page.
+ * Where alerts go, and when the team sleeps.
  *
  * @package OrderAlerts
  */
@@ -15,42 +15,100 @@ use OrderAlerts\Channels\Webhook;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * A page under WooCommerce, Settings, Integration.
+ * Loads, checks and saves the addresses. Secrets never go back to the browser.
  */
-final class Settings extends \WC_Integration {
+final class Settings {
 
-	private const ID   = 'order_alerts';
-	private const TEST = 'order_alerts_test';
+	/** The same name as in version 1, so an update keeps everything. */
+	public const OPTION = 'woocommerce_order_alerts_settings';
+
+	public const PLACES = array( 'slack', 'telegram', 'webhook' );
+
+	private const SECRETS = array( 'slack_url', 'telegram_token', 'webhook_secret' );
+
+	private const FIELDS = array(
+		'slack_url'      => '',
+		'telegram_token' => '',
+		'telegram_chat'  => '',
+		'webhook_url'    => '',
+		'webhook_secret' => '',
+		'night_from'     => '',
+		'night_to'       => '',
+	);
 
 	/**
-	 * Prepares the page.
+	 * Creates the object.
+	 *
+	 * @param array<string, string> $values The fields.
 	 */
-	public function __construct() {
-		$this->id                 = self::ID;
-		$this->method_title       = __( 'Order alerts', 'order-alerts' );
-		$this->method_description = __( 'Get a message for every paid order and when a product is almost sold out. Fill in one place or more.', 'order-alerts' );
-		$this->form_fields        = $this->fields();
-
-		$this->init_settings();
-
-		add_action( 'woocommerce_update_options_integration_' . $this->id, array( $this, 'process_admin_options' ) );
-	}
+	private function __construct( private readonly array $values ) {}
 
 	/**
-	 * The page that WooCommerce made, with the settings as they are now.
+	 * The settings as they are now.
 	 */
 	public static function load(): self {
-		$settings = WC()->integrations->get_integration( self::ID );
-		$settings->init_settings();
+		$saved = array_intersect_key( (array) get_option( self::OPTION, array() ), self::FIELDS );
 
-		return $settings;
+		return new self( array_map( 'strval', $saved ) + self::FIELDS );
 	}
 
 	/**
-	 * The address of the page.
+	 * Checks and saves the fields. A field that is not there keeps its value.
+	 *
+	 * @param array $changes Only the fields that the owner has changed.
+	 * @throws \InvalidArgumentException With a sentence for the owner.
 	 */
-	public static function url(): string {
-		return admin_url( 'admin.php?page=wc-settings&tab=integration&section=' . self::ID );
+	public static function save( array $changes ): void {
+		$values = array_map(
+			static fn( $value ) => trim( sanitize_text_field( (string) $value ) ),
+			array_intersect_key( $changes, self::FIELDS )
+		) + self::load()->values;
+
+		$is_time = static fn( string $time ) => '' === $time || preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $time );
+
+		$problem = match ( true ) {
+			'' !== $values['slack_url'] && ! str_starts_with( $values['slack_url'], 'https://hooks.slack.com/' )
+				=> __( 'The Slack address starts with https://hooks.slack.com/.', 'order-alerts' ),
+			'' !== $values['telegram_token'] && ! preg_match( '/^\d+:[\w-]+$/', $values['telegram_token'] )
+				=> __( 'The Telegram token looks like 123456789:ABC-def. You get it from @BotFather.', 'order-alerts' ),
+			'' !== $values['webhook_url'] && ! str_starts_with( esc_url_raw( $values['webhook_url'] ), 'https://' )
+				=> __( 'The address of your app has to start with https://, because it gets data of your customers.', 'order-alerts' ),
+			! $is_time( $values['night_from'] ) || ! $is_time( $values['night_to'] )
+				=> __( 'A time looks like 22:00.', 'order-alerts' ),
+			default => null,
+		};
+
+		if ( $problem ) {
+			throw new \InvalidArgumentException( esc_html( $problem ) );
+		}
+
+		update_option( self::OPTION, $values, true );
+	}
+
+	/**
+	 * One field.
+	 *
+	 * @param string $name The name of the field.
+	 */
+	public function get( string $name ): string {
+		return $this->values[ $name ];
+	}
+
+	/**
+	 * The fields for the browser. Of a secret, only the last four signs.
+	 *
+	 * @return array<string, string>
+	 */
+	public function for_browser(): array {
+		$values = $this->values;
+
+		foreach ( self::SECRETS as $name ) {
+			if ( '' !== $values[ $name ] ) {
+				$values[ $name ] = '•••• ' . substr( $values[ $name ], -4 );
+			}
+		}
+
+		return $values;
 	}
 
 	/**
@@ -60,195 +118,39 @@ final class Settings extends \WC_Integration {
 	 */
 	public function channels(): array {
 		return array(
-			'slack'    => new Slack( $this->get_option( 'slack_url' ) ),
-			'telegram' => new Telegram( $this->get_option( 'telegram_token' ), $this->get_option( 'telegram_chat' ) ),
-			'webhook'  => new Webhook( $this->get_option( 'webhook_url' ), $this->get_option( 'webhook_secret' ) ),
+			'slack'    => new Slack( $this->get( 'slack_url' ) ),
+			'telegram' => new Telegram( $this->get( 'telegram_token' ), $this->get( 'telegram_chat' ) ),
+			'webhook'  => new Webhook( $this->get( 'webhook_url' ), $this->get( 'webhook_secret' ) ),
 		);
 	}
 
 	/**
-	 * Is this kind of alert switched on?
+	 * When the night around this moment ends, or null when it is day.
 	 *
-	 * @param string $kind "orders" or "stock".
+	 * @param int $now A moment.
 	 */
-	public function wants( string $kind ): bool {
-		return 'yes' === $this->get_option( $kind );
-	}
+	public function end_of_night( int $now ): ?int {
+		$from = $this->get( 'night_from' );
+		$to   = $this->get( 'night_to' );
 
-	/**
-	 * Orders below this total get no alert.
-	 */
-	public function lowest_total(): float {
-		return (float) $this->get_option( 'lowest_total' );
-	}
-
-	/**
-	 * Shows the page, with a button for a test message.
-	 */
-	public function admin_options(): void {
-		parent::admin_options();
-
-		// WooCommerce saves the page only when the button is called "save".
-		printf(
-			'<p><button type="submit" name="save" value="%s" class="button">%s</button></p>',
-			esc_attr( self::TEST ),
-			esc_html__( 'Save and send a test message', 'order-alerts' )
-		);
-	}
-
-	/**
-	 * Saves the page. WooCommerce has checked the user and the form before.
-	 */
-	public function process_admin_options(): bool {
-		$this->errors = array();
-
-		$is_saved = parent::process_admin_options();
-		$errors   = $this->get_errors();
-
-		array_map( array( \WC_Admin_Settings::class, 'add_error' ), $errors );
-
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked by WooCommerce in WC_Admin_Settings::save().
-		$is_test = isset( $_POST['save'] ) && self::TEST === $_POST['save'];
-
-		if ( $is_test && ! $errors ) {
-			$this->send_test();
+		if ( '' === $from || '' === $to || $from === $to ) {
+			return null;
 		}
 
-		return $is_saved;
-	}
+		$here = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( wp_timezone() );
+		$time = $here->format( 'H:i' );
 
-	/**
-	 * Sends a test message to every place, and says how it went.
-	 */
-	private function send_test(): void {
-		$ready = array_filter( $this->channels(), static fn( Channel $channel ) => $channel->is_ready() );
+		// Most nights go over midnight.
+		$is_night = $from < $to
+			? $time >= $from && $time < $to
+			: $time >= $from || $time < $to;
 
-		if ( ! $ready ) {
-			\WC_Admin_Settings::add_error( __( 'Fill in Slack, Telegram or your own app first.', 'order-alerts' ) );
+		if ( ! $is_night ) {
+			return null;
 		}
 
-		foreach ( $ready as $name => $channel ) {
-			try {
-				$channel->send( Message::for_test() );
-				/* translators: %s: for example Slack */
-				\WC_Admin_Settings::add_message( sprintf( __( 'The test message is sent to %s.', 'order-alerts' ), ucfirst( $name ) ) );
-			} catch ( \RuntimeException $problem ) {
-				/* translators: 1: for example Slack, 2: what went wrong */
-				\WC_Admin_Settings::add_error( sprintf( __( '%1$s did not accept the test message. %2$s', 'order-alerts' ), ucfirst( $name ), $problem->getMessage() ) );
-			}
-		}
-	}
+		$end = $here->modify( $to );
 
-	/**
-	 * Checks the address of Slack. An exception keeps the old value.
-	 *
-	 * @param string      $key   Name of the field.
-	 * @param string|null $value What was typed.
-	 * @throws \Exception When it is not an address of Slack.
-	 */
-	public function validate_slack_url_field( string $key, ?string $value ): string {
-		$url = esc_url_raw( trim( (string) $value ) );
-
-		if ( '' !== $url && ! str_starts_with( $url, 'https://hooks.slack.com/' ) ) {
-			throw new \Exception( __( 'The Slack address starts with https://hooks.slack.com/.', 'order-alerts' ) );
-		}
-
-		return $url;
-	}
-
-	/**
-	 * Checks the token of the Telegram bot.
-	 *
-	 * @param string      $key   Name of the field.
-	 * @param string|null $value What was typed.
-	 * @throws \Exception When it does not look like a token.
-	 */
-	public function validate_telegram_token_field( string $key, ?string $value ): string {
-		$token = trim( (string) $value );
-
-		if ( '' !== $token && ! preg_match( '/^\d+:[\w-]+$/', $token ) ) {
-			throw new \Exception( __( 'The Telegram token looks like 123456789:ABC-def. You get it from @BotFather.', 'order-alerts' ) );
-		}
-
-		return $token;
-	}
-
-	/**
-	 * Checks the address of your own app.
-	 *
-	 * @param string      $key   Name of the field.
-	 * @param string|null $value What was typed.
-	 * @throws \Exception When it is not a safe address.
-	 */
-	public function validate_webhook_url_field( string $key, ?string $value ): string {
-		$url = esc_url_raw( trim( (string) $value ) );
-
-		if ( '' !== $url && ! str_starts_with( $url, 'https://' ) ) {
-			throw new \Exception( __( 'The address of your app has to start with https://, because it gets data of your customers.', 'order-alerts' ) );
-		}
-
-		return $url;
-	}
-
-	/**
-	 * The fields of the page.
-	 */
-	private function fields(): array {
-		return array(
-			'orders'         => array(
-				'title'   => __( 'Alerts', 'order-alerts' ),
-				'label'   => __( 'Every paid order', 'order-alerts' ),
-				'type'    => 'checkbox',
-				'default' => 'yes',
-			),
-			'stock'          => array(
-				'label'   => __( 'A product is almost or completely sold out', 'order-alerts' ),
-				'type'    => 'checkbox',
-				'default' => 'yes',
-			),
-			'lowest_total'   => array(
-				'title'       => __( 'Only orders from', 'order-alerts' ),
-				'description' => __( 'Smaller orders get no alert. Leave it empty for every order.', 'order-alerts' ),
-				'type'        => 'price',
-				'css'         => 'width: 8em',
-			),
-			'slack'          => array(
-				'title' => __( 'Slack', 'order-alerts' ),
-				'type'  => 'title',
-			),
-			'slack_url'      => array(
-				'title'       => __( 'Webhook address', 'order-alerts' ),
-				'description' => __( 'In Slack, make an app with an incoming webhook, pick a channel and copy the address.', 'order-alerts' ),
-				'type'        => 'password',
-			),
-			'telegram'       => array(
-				'title' => __( 'Telegram', 'order-alerts' ),
-				'type'  => 'title',
-			),
-			'telegram_token' => array(
-				'title'       => __( 'Bot token', 'order-alerts' ),
-				'description' => __( 'Write /newbot to @BotFather in Telegram and copy the token.', 'order-alerts' ),
-				'type'        => 'password',
-			),
-			'telegram_chat'  => array(
-				'title'       => __( 'Chat', 'order-alerts' ),
-				'description' => __( 'The number of the chat, or the @name of a channel.', 'order-alerts' ),
-				'type'        => 'text',
-			),
-			'webhook'        => array(
-				'title' => __( 'Your own app', 'order-alerts' ),
-				'type'  => 'title',
-			),
-			'webhook_url'    => array(
-				'title'       => __( 'Address', 'order-alerts' ),
-				'description' => __( 'For n8n, Make, Zapier or your own code. Gets the order as JSON.', 'order-alerts' ),
-				'type'        => 'url',
-			),
-			'webhook_secret' => array(
-				'title'       => __( 'Secret', 'order-alerts' ),
-				'description' => __( 'Any long text. Your app uses it to check the X-Signature header, so it knows that the message comes from this shop.', 'order-alerts' ),
-				'type'        => 'password',
-			),
-		);
+		return ( $end <= $here ? $end->modify( '+1 day' ) : $end )->getTimestamp();
 	}
 }

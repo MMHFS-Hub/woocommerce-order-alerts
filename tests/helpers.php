@@ -11,11 +11,16 @@ $GLOBALS['sent'] = array();
 /** What Slack and the others answer: a status, or an error. */
 $GLOBALS['answers'] = array();
 
+/** The time in the shop, or null for the real one. */
+$GLOBALS['now'] = null;
+
 /** Names of the tests that failed. */
 $GLOBALS['failed'] = array();
 
 // The shop sends no emails while it is tested.
 add_filter( 'pre_wp_mail', '__return_true' );
+
+add_filter( 'order_alerts_now', static fn( $now ) => $GLOBALS['now'] ?? $now );
 
 add_filter(
 	'pre_http_request',
@@ -54,8 +59,13 @@ add_filter(
 function it( string $name, callable $test ): void {
 	$GLOBALS['sent']    = array();
 	$GLOBALS['answers'] = array();
+	$GLOBALS['now']     = null;
 	as_unschedule_all_actions( '', array(), 'order-alerts' );
-	settings( array( 'slack_url' => SLACK ) );
+	OrderAlerts\Letters::install();
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A clean book for every test.
+	$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}order_alerts" );
+	delete_option( OrderAlerts\Rules::OPTION );
+	places( array( 'slack_url' => SLACK ) );
 
 	try {
 		$test();
@@ -81,33 +91,65 @@ function same( $expected, $actual ): void {
 }
 
 /**
- * Fills in the settings of the plugin.
+ * Fills in the places of the plugin.
  *
  * @param array $values Only what differs from an empty page.
  */
-function settings( array $values ): void {
-	$switches = array(
-		'orders' => 'yes',
-		'stock'  => 'yes',
+function places( array $values ): void {
+	update_option( OrderAlerts\Settings::OPTION, $values );
+}
+
+/**
+ * Saves rules like the page does.
+ *
+ * @param array ...$rules Only what differs from "every paid order to Slack".
+ */
+function rules( array ...$rules ): void {
+	$usual = array(
+		'is_on'  => true,
+		'event'  => 'paid',
+		'places' => array( 'slack' ),
 	);
 
-	update_option( 'woocommerce_order_alerts_settings', $values + $switches );
+	OrderAlerts\Rules::save( array_map( static fn( $rule ) => $rule + $usual, $rules ) );
+}
+
+/**
+ * One condition of a rule.
+ *
+ * @param string $what  For example "total".
+ * @param string $is    "yes" or "not".
+ * @param mixed  $value The value.
+ */
+function when( string $what, string $is = 'yes', $value = null ): array {
+	return compact( 'what', 'is', 'value' );
+}
+
+/**
+ * The first lines of everything that was sent to Slack.
+ *
+ * @return string[]
+ */
+function titles(): array {
+	return array_map( static fn( $message ) => trim( strtok( $message['body']['text'], "\n" ), '*' ), $GLOBALS['sent'] );
 }
 
 /**
  * Makes an order that waits for the payment.
  *
- * @param float $price Price of the mug. The order has two of them.
+ * @param float  $price   Price of the mug. The order has two of them.
+ * @param string $country Where the customer lives.
+ * @param string $email   Who the customer is. Without one, it is a new person each time.
  */
-function new_order( float $price = 28 ): WC_Order {
+function new_order( float $price = 28, string $country = 'PK', string $email = '' ): WC_Order {
 	$order = wc_create_order();
 	$order->add_product( product( $price ), 2 );
 	$order->set_address(
 		array(
 			'first_name' => 'Sara',
 			'last_name'  => 'Khan',
-			'email'      => 'sara@example.com',
-			'country'    => 'PK',
+			'email'      => $email ? $email : wp_generate_uuid4() . '@example.com',
+			'country'    => $country,
 		)
 	);
 	$order->set_currency( 'USD' );
@@ -151,10 +193,12 @@ function jobs(): array {
 }
 
 /**
- * Does the jobs that wait, like WordPress does in the background.
+ * Does the jobs that wait, like WordPress does in the background. The clock goes
+ * on to the moment of each job.
  */
 function do_jobs(): void {
-	foreach ( array_keys( jobs() ) as $id ) {
+	foreach ( jobs() as $id => $job ) {
+		$GLOBALS['now'] = max( OrderAlerts\Queue::now(), $job->get_schedule()->get_date()->getTimestamp() );
 		ActionScheduler::runner()->process_action( $id );
 	}
 }

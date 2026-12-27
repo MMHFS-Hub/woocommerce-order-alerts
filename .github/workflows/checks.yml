@@ -39,6 +39,9 @@ jobs:
           tools: wp-cli
           coverage: none
 
+      - name: Look for mistakes in PHP
+        run: find order-alerts -name '*.php' -print0 | xargs -0 -n1 php -l
+
       - name: Make a new shop
         run: |
           mkdir shop && cd shop

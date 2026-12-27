@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ghanti | Order alerts for WooCommerce</title>
+    <meta
+      name="description"
+      content="A WooCommerce plugin that rings when it matters. Try it in a real WordPress shop that runs inside this page."
+    />
+    <meta name="theme-color" content="#6fb3a2" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Ghanti | Order alerts for WooCommerce" />
+    <meta
+      property="og:description"
+      content="A plugin that rings when it matters. Try it in a real WordPress shop that runs inside this page."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://mmhfs-hub.github.io/woocommerce-order-alerts/share.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div class="wall" aria-hidden="true"></div>
+    <header class="header">
+      <a class="logo" href="./"
+        >Ghanti <span lang="ur" dir="rtl" aria-hidden="true">گھنٹی</span></a
+      >
+      <nav id="tabs" aria-label="Pages of the shop"></nav>
+      <div class="tools">
+        <button id="sound" type="button" aria-pressed="true">Sound on</button>
+        <a href="https://github.com/MMHFS-Hub/woocommerce-order-alerts"
+          >See the code</a
+        >
+      </div>
+    </header>
+
+    <main>
+      <section class="words">
+        <h1>Rings when it matters</h1>
+        <p>
+          A real WordPress shop with my plugin runs inside this page. Let
+          somebody order, or order something yourself.
+        </p>
+      </section>
+
+      <section class="window" id="window" aria-label="The shop">
+        <div class="glass">
+          <iframe id="shop" title="The shop" tabindex="-1"></iframe>
+          <div class="shutter" id="shutter">
+            <p id="opening" role="status">The shop opens</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="ring">
+        <canvas
+          id="bell"
+          role="img"
+          aria-label="A brass bell on a spring"
+        ></canvas>
+        <div id="actions"></div>
+        <p id="why" aria-live="polite"></p>
+      </section>
+
+      <section
+        class="phone"
+        id="phone"
+        aria-label="The phone of the shop owner"
+      >
+        <div class="screen">
+          <p class="clock"><b id="time"></b><span id="date"></span></p>
+          <ol id="messages" aria-live="polite"></ol>
+        </div>
+      </section>
+    </main>
+    <div class="shelf" aria-hidden="true"></div>
+    <div class="dark" aria-hidden="true"></div>
+    <script type="module" src="./page/main.ts"></script>
+  </body>
+</html>

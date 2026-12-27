@@ -1,0 +1,27 @@
+<!-- wp:template-part {"slug":"header","tagName":"header"} /-->
+
+<!-- wp:group {"tagName":"main","style":{"spacing":{"padding":{"top":"0.5rem","bottom":"3rem"}}},"layout":{"type":"constrained","contentSize":"64rem"}} -->
+<main class="wp-block-group" style="padding-top: 0.5rem; padding-bottom: 3rem">
+  <!-- wp:heading {"level":1} -->
+  <h1 class="wp-block-heading">Pottery for every day</h1>
+  <!-- /wp:heading -->
+
+  <!-- wp:woocommerce/product-collection {"queryId":1,"query":{"perPage":6,"pages":1,"offset":0,"postType":"product","order":"asc","orderBy":"menu_order","search":"","exclude":[],"inherit":false,"taxQuery":{},"isProductCollectionBlock":true,"featured":false,"woocommerceOnSale":false,"woocommerceStockStatus":["instock","outofstock","onbackorder"],"woocommerceAttributes":[],"woocommerceHandPickedProducts":[],"filterable":false},"tagName":"div","displayLayout":{"type":"flex","columns":3,"shrinkColumns":true},"dimensions":{"widthType":"fill"}} -->
+  <div class="wp-block-woocommerce-product-collection">
+    <!-- wp:woocommerce/product-template -->
+    <!-- wp:woocommerce/product-image {"showSaleBadge":false,"imageSizing":"full-size","isDescendentOfQueryLoop":true} /-->
+
+    <!-- wp:group {"style":{"spacing":{"blockGap":"0.5rem"}},"layout":{"type":"flex","justifyContent":"space-between","flexWrap":"nowrap"}} -->
+    <div class="wp-block-group">
+      <!-- wp:post-title {"level":2,"isLink":true,"style":{"typography":{"fontSize":"1.1875rem"}},"__woocommerceNamespace":"woocommerce/product-collection/product-title"} /-->
+
+      <!-- wp:woocommerce/product-price {"isDescendentOfQueryLoop":true,"style":{"typography":{"fontSize":"1.0625rem"}}} /-->
+    </div>
+    <!-- /wp:group -->
+
+    <!-- wp:woocommerce/product-button {"isDescendentOfQueryLoop":true} /-->
+    <!-- /wp:woocommerce/product-template -->
+  </div>
+  <!-- /wp:woocommerce/product-collection -->
+</main>
+<!-- /wp:group -->

@@ -1,0 +1,28 @@
+{
+  "name": "woocommerce-order-alerts",
+  "version": "2.0.0",
+  "private": true,
+  "description": "The page of the plugin: a real WordPress shop that runs in the browser, with a bell and a phone beside it.",
+  "author": "Muhammad Hammad",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node demo/pack.ts && vite demo",
+    "build": "node demo/pack.ts && vite build demo",
+    "types": "tsc",
+    "format": "prettier --write demo *.json"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "@php-wasm/progress": "^3.1.72",
+    "@types/node": "^22.20.8",
+    "@wp-playground/client": "^3.1.72",
+    "fflate": "^0.8.2",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

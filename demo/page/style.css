@@ -1,0 +1,558 @@
+@font-face {
+  font-family: "Ghanti";
+  src: url("./fonts/ghanti.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0600-06FF;
+}
+
+:root {
+  --wall: #6fb3a2;
+  --ink: #0f2a25;
+  --paper: #fdf9ef;
+  --red: #b3261e;
+  --brass: #f3cf7d;
+  --gutter: clamp(1rem, 2vw, 1.75rem);
+  /* One unit of the photos, in pixels. */
+  --u: 64px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  overscroll-behavior: none;
+  background: var(--wall);
+}
+
+body {
+  min-height: 100svh;
+  color: var(--ink);
+  font:
+    400 1rem/1.45 "Bricolage Grotesque Variable",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.wall {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--wall) url("/photos/wall.webp") center / cover;
+}
+
+/* ------------------------------------------------------------- the header */
+
+.header {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.75rem var(--gutter) 0.5rem;
+}
+
+.logo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-right: auto;
+  color: inherit;
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-decoration: none;
+
+  span {
+    font:
+      400 1.125rem/1 "Ghanti",
+      serif;
+    letter-spacing: 0;
+  }
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+
+  button {
+    border: 0;
+    padding: 0.5rem 0;
+    background: none;
+  }
+
+  a {
+    color: inherit;
+    text-underline-offset: 0.25em;
+    text-decoration-thickness: 1px;
+  }
+}
+
+#tabs {
+  display: flex;
+  order: 3;
+  width: calc(100% + 2 * var(--gutter));
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  gap: 0.125rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    border: 0;
+    border-radius: 4px;
+    padding: 0.4rem 0.75rem;
+    background: none;
+    font-size: 0.9375rem;
+    font-weight: 550;
+    white-space: nowrap;
+
+    &:hover {
+      background: rgb(15 42 37 / 0.1);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+
+  b {
+    display: inline-block;
+    min-width: 1.25rem;
+    margin-left: 0.4rem;
+    border-radius: 1rem;
+    padding: 0 0.35rem;
+    background: var(--red);
+    color: #fff;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25rem;
+    text-align: center;
+  }
+}
+
+/* --------------------------------------------------------------- the words */
+
+.words {
+  position: relative;
+  z-index: 5;
+  padding: 0.75rem var(--gutter) 0;
+
+  h1 {
+    font-size: 2.125rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 36rem;
+    margin-top: 0.375rem;
+    font-weight: 450;
+    text-wrap: pretty;
+  }
+}
+
+/* -------------------------------------------------------- the shop window */
+
+.window {
+  position: relative;
+  z-index: 4;
+  margin: 1.5rem var(--gutter);
+}
+
+.glass {
+  position: relative;
+  height: 34rem;
+  overflow: hidden;
+  background: #f4f0e8;
+
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+}
+
+/* The wooden frame, over the edge of the glass. */
+.window::after {
+  content: "";
+  position: absolute;
+  inset: calc(-0.2 * var(--frame, 64px));
+  border: solid transparent;
+  border-width: var(--frame, 64px);
+  border-image: url("/photos/frame.webp") 150 / 1 / 0 stretch;
+  pointer-events: none;
+}
+
+.shutter {
+  --up: 0%;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #24645b url("/photos/shutter.webp") bottom / 100% auto;
+  translate: 0 calc(-1 * var(--up));
+  transition: translate 0.8s cubic-bezier(0.3, 0, 0.2, 1);
+
+  p {
+    max-width: 26rem;
+    border-radius: 3px;
+    padding: 0.625rem 1.25rem 0.75rem;
+    background: var(--paper);
+    box-shadow: 0 0.25rem 0.75rem rgb(8 28 24 / 0.4);
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+.open {
+  iframe {
+    opacity: 1;
+  }
+
+  .shutter {
+    translate: 0 -101%;
+    transition-duration: 1.6s;
+  }
+}
+
+/* ------------------------------------------------- the bell and the buttons */
+
+.ring {
+  position: relative;
+  z-index: 3;
+  padding: 0 var(--gutter);
+}
+
+#bell {
+  display: block;
+  width: calc(4.2 * var(--u));
+  height: calc(3.2 * var(--u));
+  margin: 0 0 calc(-0.7 * var(--u)) calc(-0.1 * var(--u));
+  cursor: pointer;
+}
+
+#actions {
+  position: relative;
+  display: grid;
+  gap: 0.375rem;
+
+  button {
+    border: 0;
+    border-radius: 4px;
+    padding: 0.5rem 0.875rem 0.5625rem;
+    background: var(--paper);
+    box-shadow: 0 1px 2px rgb(8 28 24 / 0.35);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    text-align: left;
+
+    &:hover:enabled {
+      background: #fff;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.62;
+    }
+
+    &:first-child {
+      background: var(--red);
+      color: #fff;
+    }
+
+    &:first-child:hover:enabled {
+      background: #97201a;
+    }
+
+    &.busy {
+      opacity: 1;
+      animation: busy 0.7s infinite alternate;
+    }
+  }
+}
+
+@keyframes busy {
+  to {
+    opacity: 0.55;
+  }
+}
+
+#why {
+  min-height: 4.4em;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+/* --------------------------------------------------------------- the phone */
+
+.phone {
+  position: relative;
+  z-index: 3;
+  width: calc(4.3 * var(--u) * var(--big, 1));
+  height: calc(6.85 * var(--u) * var(--big, 1));
+  margin-inline: auto;
+  background: url("/photos/phone.webp") center / 100% 100%;
+
+  &.shakes {
+    animation: shake 0.45s;
+  }
+}
+
+@keyframes shake {
+  15%,
+  45%,
+  75% {
+    translate: -2px 0;
+  }
+
+  30%,
+  60%,
+  90% {
+    translate: 2px 0;
+  }
+}
+
+/* Where the glass is in the photo. */
+.screen {
+  position: absolute;
+  inset: 8.6% 27.6% 4.7% 9.3%;
+  display: flex;
+  flex-direction: column;
+  border-radius: calc(0.36 * var(--u) * var(--big, 1));
+  padding: 0 0.5rem;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 60% at 20% 0%, #2f7d72 0%, transparent 70%),
+    linear-gradient(170deg, #143f3b, #0a1c22 70%);
+  color: #fff;
+}
+
+.clock {
+  display: grid;
+  justify-items: center;
+  padding: 1.75rem 0 1.125rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+
+  b {
+    font-size: 3.375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+}
+
+#messages {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 0.5rem;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: none;
+
+  li {
+    border-radius: 12px;
+    padding: 0.5rem 0.75rem 0.625rem;
+    background: rgb(255 255 255 / 0.93);
+    color: #14211f;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .new {
+    animation: arrive 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  span {
+    display: block;
+    color: #4d5e5b;
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 -1.5rem;
+  }
+}
+
+/* ------------------------------------------------------ the shelf and night */
+
+.shelf {
+  position: relative;
+  z-index: 2;
+  height: calc(1.02 * var(--u));
+  margin-top: calc(-0.27 * var(--u) * var(--big, 1));
+  background: url("/photos/shelf.webp") center top / auto 100%;
+}
+
+/* At night the wall gets dark, and only the phone and the shop shine. */
+.dark {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background: #22346e;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s;
+
+  .night & {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------- wide screens */
+
+@media (min-width: 64rem) {
+  :root {
+    --u: clamp(76px, min(6.6vw, 12.5vh), 118px);
+    --shelf: calc(0.62 * var(--u));
+    --big: 0.93;
+    --phone: calc(4.3 * var(--u) * var(--big));
+    --ring: calc(2.75 * var(--u));
+  }
+
+  body {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    padding-top: 1.125rem;
+  }
+
+  .logo {
+    justify-self: start;
+    margin: 0;
+    font-size: 1.875rem;
+
+    span {
+      font-size: 1.25rem;
+    }
+  }
+
+  .tools {
+    order: 3;
+    justify-self: end;
+  }
+
+  #tabs {
+    order: 2;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .words {
+    position: absolute;
+    top: 4.75rem;
+    left: 0;
+    padding-top: 0;
+
+    h1 {
+      font-size: 2.375rem;
+    }
+
+    p {
+      max-width: none;
+    }
+  }
+
+  .window {
+    position: absolute;
+    top: 10.25rem;
+    right: calc(var(--phone) + var(--ring) - 0.25 * var(--u));
+    bottom: calc(var(--shelf) + 0.75rem);
+    left: 0;
+    margin: 0 0 0 calc(var(--gutter) + 0.75rem);
+  }
+
+  .glass {
+    height: 100%;
+  }
+
+  .ring {
+    position: absolute;
+    top: 4.75rem;
+    right: calc(var(--phone) - 0.35 * var(--u));
+    width: var(--ring);
+    padding: 0;
+  }
+
+  .phone {
+    position: absolute;
+    right: calc(var(--gutter) - 0.75 * var(--u));
+    bottom: calc(var(--shelf) - 0.25 * var(--u) * var(--big));
+  }
+
+  .shelf {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: calc(1.02 * var(--u));
+    margin: 0;
+    translate: 0 calc(1.02 * var(--u) - var(--shelf));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

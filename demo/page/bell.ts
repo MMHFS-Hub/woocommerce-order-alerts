@@ -26,7 +26,10 @@ export class Bell {
     canvas.height = angles.height;
     this.photo.src = "./photos/bell.webp";
     void this.photo.decode().then(
-      () => this.draw(),
+      () => {
+        this.draw();
+        canvas.dataset["ready"] = "";
+      },
       () => {},
     );
   }

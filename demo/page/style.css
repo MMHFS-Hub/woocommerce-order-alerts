@@ -300,6 +300,11 @@ main {
   height: calc(3.2 * 0.8 * var(--u));
   margin: 0 0 calc(-0.42 * var(--u)) calc(-0.18 * var(--u));
   cursor: pointer;
+
+  /* One small photo, until all 33 are there. */
+  &:not([data-ready]) {
+    background: url("/photos/bell-still.webp") 0 0 / 100% 100%;
+  }
 }
 
 #actions {

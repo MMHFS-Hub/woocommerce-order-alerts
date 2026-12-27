@@ -1,10 +1,12 @@
-# Order Alerts for WooCommerce
+# Ghanti: order alerts for WooCommerce
 
 A WordPress plugin that rings when it matters. Your own rules decide which orders reach your team in Slack, Telegram or your own app.
 
-![A rule in the settings: when an order from $150 comes from one of three countries, tell Slack and Telegram, also at night](docs/rules.webp)
+**[Try it in a real shop](https://mmhfs-hub.github.io/woocommerce-order-alerts/)**: WordPress, WooCommerce and this plugin run inside the page, with nothing to install.
 
-> My own project, not on WordPress.org.
+[![Somebody orders, the bell rings and the phone shows the message. At night only a big order rings, and in the morning one message tells about the whole night](docs/ghanti.webp)](https://mmhfs-hub.github.io/woocommerce-order-alerts/)
+
+> My own project, not on WordPress.org. Ghanti (گھنٹی) is Urdu for bell. The shop, its orders and its customers are made up.
 
 ## What it does
 
@@ -16,6 +18,8 @@ A WordPress plugin that rings when it matters. Your own rules decide which order
 - **Nothing gets lost.** All alerts are in a list, with the reason when one did not arrive, and a button to send it again
 - Paid, failed, cancelled and refunded orders, and products that are almost sold out
 
+![A rule in the settings: when an order from $150 comes from one of three countries, tell Slack and Telegram, also at night](docs/rules.webp)
+
 ## Install it
 
 1. Click **Code** at the top of this page, then **Download ZIP**
@@ -26,6 +30,8 @@ A WordPress plugin that rings when it matters. Your own rules decide which order
 You need WordPress 6.8, WooCommerce 10.0 and PHP 8.1, or newer.
 
 ## What makes it hard
+
+**A whole shop in one page.** [WordPress Playground](https://wordpress.org/playground/) runs PHP in the browser. The page puts WooCommerce, the pottery and this plugin into it, catches every message on its way to Slack or Telegram, and shows it on the phone. See [`demo/`](demo).
 
 **The checkout stays fast.** The order only writes a line into a table. A job in the background reads it, so the customer never waits for Slack.
 
@@ -81,6 +87,7 @@ src/Message.php    puts facts into words
 src/Channels/      Slack, Telegram and your own app
 src/Api.php        what the settings page talks to
 assets/            the settings page
+demo/              the shop you can try, with the bell and the phone
 ```
 
 ## License

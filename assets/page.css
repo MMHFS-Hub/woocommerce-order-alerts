@@ -456,6 +456,15 @@
 	vertical-align: top;
 }
 
+.oa-book :is(td:first-child, [data-state]) {
+	white-space: nowrap;
+}
+
+.oa-book [data-state] span {
+	max-width: 14rem;
+	white-space: normal;
+}
+
 .oa-book th {
 	color: var(--soft);
 	font-weight: 500;

@@ -154,6 +154,9 @@ add_filter( 'action_scheduler_allow_async_request_runner', '__return_false' );
 add_filter( 'automatic_updater_disabled', '__return_true' );
 add_filter( 'heartbeat_settings', static fn( $settings ) => array( 'interval' => 120 ) + $settings );
 
+// The page around the shop comes from another address, and may show the admin.
+add_action( 'admin_init', static fn() => remove_action( 'admin_init', 'send_frame_options_header' ), 1 );
+
 // In the admin, only the page of the plugin is shown.
 add_action(
 	'admin_head',
@@ -167,7 +170,7 @@ add_action(
 			#wpbody-content { padding: 0 0 2rem; }
 			.wrap { margin: 1.25rem 1.5rem; }
 			.wrap > h1 { display: none; }
-			.oa-tabs { margin-top: 0 !important; }
+			.oa-tabs { display: none !important; }
 		</style>';
 	}
 );

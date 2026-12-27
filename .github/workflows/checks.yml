@@ -63,3 +63,17 @@ jobs:
           wp wc hpos sync
           wp wc hpos disable
           wp eval-file wp-content/plugins/order-alerts/tests/run.php
+
+  page:
+    name: The page with the shop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run types
+      - run: npx prettier --check demo
+      - run: npm run build

@@ -3,12 +3,27 @@
   "version": 3,
   "settings": {
     "appearanceTools": true,
-    "layout": { "contentSize": "44rem", "wideSize": "64rem" },
+    "layout": {
+      "contentSize": "44rem",
+      "wideSize": "64rem"
+    },
     "color": {
       "palette": [
-        { "slug": "base", "name": "Paper", "color": "#f4f0e8" },
-        { "slug": "contrast", "name": "Ink", "color": "#26211c" },
-        { "slug": "accent", "name": "Clay", "color": "#a5482a" }
+        {
+          "slug": "base",
+          "name": "Paper",
+          "color": "#f4f0e8"
+        },
+        {
+          "slug": "contrast",
+          "name": "Ink",
+          "color": "#26211c"
+        },
+        {
+          "slug": "accent",
+          "name": "Clay",
+          "color": "#a5482a"
+        }
       ]
     },
     "typography": {
@@ -38,8 +53,7 @@
       "lineHeight": "1.5"
     },
     "spacing": {
-      "blockGap": "1rem",
-      "padding": { "left": "1.5rem", "right": "1.5rem" }
+      "blockGap": "1rem"
     },
     "elements": {
       "heading": {
@@ -49,15 +63,27 @@
           "lineHeight": "1.15"
         }
       },
-      "h1": { "typography": { "fontSize": "2.25rem" } },
-      "link": { "color": { "text": "var(--wp--preset--color--contrast)" } },
+      "h1": {
+        "typography": {
+          "fontSize": "2.25rem"
+        }
+      },
+      "link": {
+        "color": {
+          "text": "var(--wp--preset--color--contrast)"
+        }
+      },
       "button": {
-        "border": { "radius": "3px" },
+        "border": {
+          "radius": "3px"
+        },
         "color": {
           "background": "var(--wp--preset--color--accent)",
           "text": "#fff"
         },
-        "typography": { "fontWeight": "600" }
+        "typography": {
+          "fontWeight": "600"
+        }
       }
     }
   }

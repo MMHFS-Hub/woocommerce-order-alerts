@@ -25,7 +25,10 @@ export class Bell {
     canvas.width = angles.width;
     canvas.height = angles.height;
     this.photo.src = "./photos/bell.webp";
-    void this.photo.decode().then(() => this.draw());
+    void this.photo.decode().then(
+      () => this.draw(),
+      () => {},
+    );
   }
 
   /** Somebody pulls at the bell. */
@@ -68,7 +71,7 @@ export class Bell {
       0,
       Math.min(count - 1, Math.round(this.angle / step + middle)),
     );
-    if (index === this.shown) return;
+    if (index === this.shown || !this.photo.naturalWidth) return;
     this.shown = index;
     this.pen.clearRect(0, 0, width, height);
     this.pen.drawImage(

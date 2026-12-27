@@ -6,33 +6,69 @@ Author: Muhammad Hammad
 License: GPL-2.0-or-later
 */
 
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #b9b0a0 transparent;
+}
+
 body {
   -webkit-font-smoothing: antialiased;
+}
+
+/* One edge for the name of the shop, the title and the pictures. */
+.wp-site-blocks > * {
+  box-sizing: border-box;
+  padding-inline: 1.5rem !important;
+}
+
+.wp-site-blocks > * > .wp-block-group,
+.wp-site-blocks > * > * {
+  padding-inline: 0 !important;
 }
 
 .wp-site-blocks > header {
   position: sticky;
   top: 0;
   z-index: 5;
+  background: var(--wp--preset--color--base);
+}
+
+.wc-block-mini-cart__button {
+  padding-inline: 0;
 }
 
 .wc-block-product-template {
-  gap: 2.25rem 1.25rem !important;
+  gap: 1.75rem 1.25rem !important;
 }
 
 .wc-block-product img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   object-fit: cover;
+  object-position: 50% 58%;
+}
+
+.wc-block-product .wp-block-post-title {
+  margin: 0;
 }
 
 .wc-block-product .wp-block-post-title a {
   text-decoration: none;
 }
 
+.wc-block-product .wp-block-group {
+  margin-block: 0.625rem 0.5rem;
+}
+
+.wc-block-product .wc-block-components-product-button,
+.wc-block-product .wc-block-components-product-button__button {
+  align-items: stretch;
+  width: 100% !important;
+}
+
 .wc-block-product .wp-block-button__link {
-  padding: 0.5rem 1.125rem;
+  padding: 0.5rem 1rem;
   font-size: 0.9375rem;
 }
 

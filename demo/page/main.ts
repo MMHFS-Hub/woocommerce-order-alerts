@@ -13,6 +13,7 @@ const bell = new Bell(find<HTMLCanvasElement>("#bell"), ding);
 const why = find("#why");
 const actions = find("#actions");
 const opening = find("#opening");
+const narrow = matchMedia("(max-width: 63.99rem)");
 let shop: Shop | null = null;
 let isDown = false;
 let isNight = false;
@@ -52,7 +53,7 @@ type Action = { name: () => string; run: () => Promise<void> };
 
 const ACTIONS: Action[] = [
   {
-    name: () => "Someone buys two mugs",
+    name: () => "Sell two mugs",
     async run() {
       await happen(
         `${LATER} ghanti_order( ['large-mug' => 2], ${customer()}, 'Please wrap it as a gift.' );`,
@@ -162,6 +163,8 @@ function showActions() {
 let alerts = 0;
 function onNews(news: News) {
   if (news.kind === "arrived") {
+    if (narrow.matches)
+      find("#phone").scrollIntoView({ behavior: "smooth", block: "center" });
     phone.show(news);
     bell.ring();
     alerts++;

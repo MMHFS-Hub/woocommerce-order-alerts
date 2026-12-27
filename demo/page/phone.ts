@@ -13,11 +13,21 @@ function plain(text: string) {
   return box.value.split("\n");
 }
 
+/** The shop is in Pakistan. Its day on this page starts at 11:20. */
+const ZONE = "Asia/Karachi";
+function untilOpening() {
+  const [hours, minutes] = new Date()
+    .toLocaleTimeString("en-GB", { timeZone: ZONE })
+    .split(":")
+    .map(Number);
+  return (11 * 60 + 20 - hours! * 60 - minutes!) * 60;
+}
+
 export class Phone {
   private readonly root: HTMLElement;
   private readonly list: HTMLElement;
   /** Seconds between the clock of the shop and the real one. */
-  shift = 0;
+  shift = untilOpening();
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -28,14 +38,13 @@ export class Phone {
 
   tick() {
     const now = new Date(Date.now() + this.shift * 1000);
-    const timeZone = "Asia/Karachi";
     this.root.querySelector("#time")!.textContent = now.toLocaleTimeString(
       "en-GB",
-      { hour: "2-digit", minute: "2-digit", timeZone },
+      { hour: "2-digit", minute: "2-digit", timeZone: ZONE },
     );
     this.root.querySelector("#date")!.textContent = now.toLocaleDateString(
       "en-US",
-      { weekday: "long", month: "long", day: "numeric", timeZone },
+      { weekday: "long", month: "long", day: "numeric", timeZone: ZONE },
     );
   }
 

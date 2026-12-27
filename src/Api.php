@@ -142,7 +142,8 @@ final class Api {
 		$orders = wc_get_orders(
 			array(
 				'limit'   => self::PAST,
-				'orderby' => 'date',
+				// In a sale, many orders have the same second. Their numbers still differ.
+				'orderby' => 'ID',
 				'order'   => 'DESC',
 				'type'    => 'shop_order',
 				'status'  => 'paid' === $rule->event ? wc_get_is_paid_statuses() : array_keys( wc_get_order_statuses() ),

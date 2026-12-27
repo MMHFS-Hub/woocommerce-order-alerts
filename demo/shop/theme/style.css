@@ -76,3 +76,22 @@ body {
 .wp-block-woocommerce-coming-soon {
   display: none;
 }
+
+/* The checkout and the thank-you page have the letters of the other pages. */
+.wp-block-site-title,
+.wc-block-components-checkout-order-summary__title-text {
+  font-family: var(--wp--preset--font-family--head);
+}
+
+.wp-block-site-title {
+  font-size: 1.625rem;
+}
+
+.wp-block-site-title a {
+  text-decoration: none;
+}
+
+.wc-block-order-confirmation-status p {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem !important;
+}

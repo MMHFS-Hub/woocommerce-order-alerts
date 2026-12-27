@@ -117,13 +117,16 @@ const ACTIONS: Action[] = [
   {
     name: () => (isNight ? "Make it morning" : "Make it night"),
     async run() {
+      const before = alerts;
       isNight = !isNight;
       document.body.classList.toggle("night", isNight);
       await happen(`ghanti_make_it( '${isNight ? "02:14" : "07:00"}' );`);
       explain(
         isNight
           ? "It is 2:14 at night in the shop. Let somebody order."
-          : "Seven o'clock. One message tells about the whole night.",
+          : alerts > before
+            ? "Seven o'clock. One message tells about the whole night."
+            : "Seven o'clock. Nobody has ordered in the night.",
       );
     },
   },
@@ -173,7 +176,15 @@ function onNews(news: News) {
   }
   // Somebody has ordered by hand. The page does what the server does each minute.
   if (news.kind === "order" && !actions.querySelector(".busy"))
-    setTimeout(() => void happen(LATER), 300);
+    setTimeout(async () => {
+      const before = alerts;
+      await happen(LATER);
+      explain(
+        alerts > before
+          ? "That was your order. A real shop sends the message in the same way."
+          : "Your order is written down. The message goes out later.",
+      );
+    }, 300);
 }
 
 // ------------------------------------------------------- the pages of the shop

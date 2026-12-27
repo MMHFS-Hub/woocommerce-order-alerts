@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { wordpress: latest, woocommerce: latest, php: "8.4" }
+          - { wordpress: latest, woocommerce: latest-stable, php: "8.4" }
           - { wordpress: "6.8", woocommerce: "10.0.7", php: "8.1" }
 
     services:
@@ -45,10 +45,10 @@ jobs:
           wp core download --version=${{ matrix.wordpress }}
           wp config create --dbname=shop --dbuser=root --dbpass=root --dbhost=127.0.0.1
           wp core install --url=http://localhost --title=Shop --admin_user=admin --admin_email=admin@example.com --skip-email
-          if [ "${{ matrix.woocommerce }}" = latest ]; then wp plugin install woocommerce --activate
-          else wp plugin install woocommerce --version=${{ matrix.woocommerce }} --activate; fi
+          wp plugin install https://downloads.wordpress.org/plugin/woocommerce.${{ matrix.woocommerce }}.zip
           cp -r ../order-alerts wp-content/plugins/
-          wp plugin activate order-alerts
+          # Together, because WooCommerce redirects the next command to its welcome page.
+          wp plugin activate woocommerce order-alerts
 
       - name: Run the tests
         working-directory: shop
